@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Backyard</title>
+<meta name="claude:search" content="A first-person 3D simulation of standing in a small fenced backyard on a sunny late-summer afternoon. You walk around, look down at your own jeans and shoes, crouch to touch the grass, and your eyes blink. Thousands of real grass blades bend under your feet and slowly stand back up, and you walk with a natural human stride. Runs on phones with touch controls. Also called a walking simulator, grass simulator or touch grass game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#120805">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#120805;color:#f6ede2;font:500 16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#start{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;cursor:pointer;transition:opacity .5s;background:radial-gradient(120% 70% at 50% 42%,#4a1a0c 0,#241009 45%,#120805 100%)}
+#start.gone{opacity:0;pointer-events:none}
+#start h1{font-size:clamp(34px,9vw,52px);line-height:1.05;margin:0 0 10px;font-weight:600}
+#start p{margin:0 auto 26px;max-width:30ch;color:#e6cfbd;text-wrap:balance}
+#bar{width:200px;height:4px;border-radius:4px;background:#ffffff26;margin:0 auto;overflow:hidden}
+#bar i{display:block;height:100%;width:4%;background:#f3c9a0;transition:width .3s}
+#msg{margin:14px 0 0;font-size:14px;color:#d9bfab;min-height:20px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+#go{background:#f6ede2;color:#2a140b;font-weight:650;padding:14px 30px;border-radius:999px;min-height:48px}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#ui{opacity:0;transition:opacity 1s 1.4s;pointer-events:none}
+#ui.on{opacity:1}
+#ui.on button{pointer-events:auto}
+.round{position:fixed;width:54px;height:54px;border-radius:50%;background:#1a141066;display:grid;place-items:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.round svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.round[aria-pressed=true]{background:#f6ede2d9}.round[aria-pressed=true] svg{stroke:#2a140b}
+#sound[aria-pressed=true]{background:#1a141066}#sound[aria-pressed=true] svg{stroke:#fff}#sound[aria-pressed=false] .w{display:none}#sound[aria-pressed=true] .x{display:none}
+#crouch{right:calc(18px + env(safe-area-inset-right));bottom:calc(28px + env(safe-area-inset-bottom));width:64px;height:64px}
+#eyes{right:calc(94px + env(safe-area-inset-right));bottom:calc(32px + env(safe-area-inset-bottom))}
+#sound{right:calc(16px + env(safe-area-inset-right));top:calc(16px + env(safe-area-inset-top));width:46px;height:46px}
+#hint{position:fixed;left:18px;right:170px;bottom:calc(34px + env(safe-area-inset-bottom));font-size:14px;line-height:1.4;text-shadow:0 1px 6px #000a;transition:opacity 1.2s;margin:0;max-width:30ch}
+#hint.off{opacity:0}
+#stick{position:fixed;left:0;top:0;width:112px;height:112px;border-radius:50%;border:1.5px solid #ffffff59;opacity:0;transition:opacity .25s;pointer-events:none;display:grid;place-items:center}
+#stick.on{opacity:1}
+#nub{width:46px;height:46px;border-radius:50%;background:#ffffff66}
+.mouse{display:none}
+@media(hover:hover) and (pointer:fine){.mouse{display:inline}.touch{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="First-person view of a fenced backyard"></canvas>
+<div id="ui">
+  <p id="hint"><span class="touch">Left thumb walks, right thumb looks. Look down to see yourself.</span><span class="mouse">WASD to walk, mouse to look, C to crouch, hold B to close your eyes.</span></p>
+  <button class="round" id="eyes" aria-label="Hold to close your eyes" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10c2.6 3.2 5.600 4.800 9 4.800s6.400-1.600 9-4.800M5.500 13.200 4 15.500M9.300 14.700l-.8 2.700M14.700 14.700l.8 2.700M18.500 13.200l1.500 2.300"/></svg></button>
+  <button class="round" id="crouch" aria-label="Crouch and touch the grass" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 21c0-6-.4-10.500-1.800-15M12 21c.1-5 1.600-9.200 5-12M12 21c-.4-4-2-7-5.500-9M3 21h18"/></svg></button>
+  <button class="round" id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="x" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+</div>
+<div id="stick"><div id="nub"></div></div>
+<div id="start"><div>
+  <h1>Backyard</h1>
+  <p>Your eyes are closed. You can feel the sun.</p>
+  <div id="bar"><i></i></div>
+  <button id="go" hidden>Open your eyes</button>
+  <p id="msg" role="status">Getting the yard ready</p>
+</div></div>
+<script>
+// load the asset files one after another so the bar shows real progress, then start
+(function(){
+  var bar=document.querySelector('#bar i'),msg=document.getElementById('msg');
+  function fail(t){msg.textContent=t;document.getElementById('bar').hidden=true}
+  addEventListener('error',function(e){if(e.message)fail('This yard could not load here: '+e.message)});
+  addEventListener('unhandledrejection',function(e){fail('This yard could not load here: '+((e.reason&&e.reason.message)||e.reason))});
+  var gl=document.createElement('canvas').getContext('webgl2');
+  if(!gl){fail('This browser has no WebGL 2, which the yard needs. Try Safari or Chrome, up to date.');return}
+  function js(src,module){return new Promise(function(ok,bad){var s=document.createElement('script');if(module)s.type='module';s.src=src;s.onload=ok;s.onerror=function(){bad(new Error(src+' did not load'))};document.head.appendChild(s)})}
+  js('textures.js').then(function(){bar.style.width='34%';return js('geometry.js')}).then(function(){bar.style.width='78%';msg.textContent='Growing the grass';return new Promise(function(r){setTimeout(r,60)})}).then(function(){return js('main.js',true)}).then(function(){bar.style.width='100%'}).catch(function(e){fail('This yard could not load: '+e.message)});
+})();
+</script>
+</body>
+</html>
